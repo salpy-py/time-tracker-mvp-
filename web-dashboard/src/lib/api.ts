@@ -7,6 +7,7 @@ export interface UserProfile {
   full_name: string;
   role: "worker" | "manager" | "admin";
   timezone: string;
+  hourly_rate: string | null;
 }
 
 export interface ProjectItem {
@@ -42,6 +43,7 @@ export interface DiarySegment {
   memo: string;
   active_app: string | null;
   window_title: string | null;
+  duration_minutes: number;
   active_minutes: number;
   minute_activity: MinuteBucket[];
   status: string;
@@ -113,6 +115,7 @@ export async function createTeamUser(payload: {
   full_name: string;
   role: "worker" | "manager" | "admin";
   timezone?: string;
+  hourly_rate?: number | null;
 }): Promise<UserProfile> {
   const res = await fetch(`${API_BASE}/api/v1/users`, {
     method: "POST",
@@ -124,6 +127,56 @@ export async function createTeamUser(payload: {
     throw new Error(err.detail || "Failed to create team member");
   }
   return res.json();
+}
+
+export async function updateUserPayroll(
+  userId: string,
+  hourlyRate: number | null
+): Promise<UserProfile> {
+  const res = await fetch(`${API_BASE}/api/v1/users/${userId}/payroll`, {
+    method: "PATCH",
+    headers: authHeaders(true),
+    body: JSON.stringify({ hourly_rate: hourlyRate }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update employee payroll rate");
+  }
+  return res.json();
+}
+
+export async function updateTeamUser(
+  userId: string,
+  payload: Partial<{
+    full_name: string;
+    email: string;
+    role: "worker" | "manager" | "admin";
+    timezone: string;
+    hourly_rate: number | null;
+    password: string;
+  }>
+): Promise<UserProfile> {
+  const res = await fetch(`${API_BASE}/api/v1/users/${userId}`, {
+    method: "PATCH",
+    headers: authHeaders(true),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update team member");
+  }
+  return res.json();
+}
+
+export async function deleteTeamUser(userId: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/v1/users/${userId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to delete team member");
+  }
 }
 
 export async function fetchProjects(includeInactive = false): Promise<ProjectItem[]> {
@@ -239,53 +292,4 @@ export async function downloadCsv(
   a.download = `timesheet_${startDate}_to_${endDate}.csv`;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-export interface DiarySegment {
-  id: string;
-  project_id: string;
-  project_name: string;
-  segment_start: string;
-  memo: string;
-  active_app: string | null;
-  window_title: string | null;
-  duration_minutes: number;
-  active_minutes: number;
-  minute_activity: MinuteBucket[];
-  status: string;
-  screenshots: DiaryScreenshot[];
-}
-
-export async function updateTeamUser(
-  userId: string,
-  payload: Partial<{
-    full_name: string;
-    email: string;
-    role: "worker" | "manager" | "admin";
-    timezone: string;
-    hourly_rate: number | null;
-    password: string;
-  }>
-): Promise<UserProfile> {
-  const res = await fetch(`${API_BASE}/api/v1/users/${userId}`, {
-    method: "PATCH",
-    headers: authHeaders(true),
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Failed to update team member");
-  }
-  return res.json();
-}
-
-export async function deleteTeamUser(userId: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/v1/users/${userId}`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Failed to delete team member");
-  }
 }
