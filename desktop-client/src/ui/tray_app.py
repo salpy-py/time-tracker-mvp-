@@ -47,7 +47,7 @@ from src.sync.uploader import SyncWorker
 from src.tracker.input_monitor import ActivityMonitor
 from src.tracker.scheduler import TrackingScheduler
 
-DASHBOARD_URL = os.getenv("TRACKER_DASHBOARD_URL", "http://localhost:3000").rstrip("/")
+DASHBOARD_URL = os.getenv("TRACKER_DASHBOARD_URL", "self.config.dashboard_url").rstrip("/")
 WINDOW_WIDTH = 440
 
 BASE_STYLESHEET = """
@@ -672,7 +672,7 @@ class TrackerMainWindow(QMainWindow):
         email_block = QVBoxLayout()
         email_block.setSpacing(6)
         email_block.addWidget(make_label("Email address", 12, QFont.Weight.DemiBold, "#334155"))
-        self.email_input = QLineEdit("demo@tracker.local")
+        self.email_input = QLineEdit("")
         self.email_input.setFont(make_font(13))
         self.email_input.setPlaceholderText("name@company.com")
         self.email_input.setFixedHeight(38)
@@ -694,7 +694,7 @@ class TrackerMainWindow(QMainWindow):
         pw_header.addWidget(self.show_pw_btn)
         pw_block.addLayout(pw_header)
 
-        self.password_input = QLineEdit("password123")
+        self.password_input = QLineEdit("")
         self.password_input.setFont(make_font(13))
         self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.password_input.setPlaceholderText("Enter your password")

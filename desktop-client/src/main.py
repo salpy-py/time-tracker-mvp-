@@ -9,6 +9,10 @@ from src.sync.uploader import SyncWorker
 from src.tracker.input_monitor import ActivityMonitor
 from src.tracker.scheduler import TrackingScheduler
 
+import sys
+from PySide6.QtCore import QLockFile
+from PySide6.QtWidgets import QApplication, QMessageBox
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
 
@@ -80,26 +84,44 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Time Tracker Desktop Client")
     parser.add_argument("--gui", action="store_true", help="Launch PySide6 system tray GUI")
     parser.add_argument("--cli", action="store_true", help="Launch headless CLI mode")
-    parser.add_argument("--email", default="demo@tracker.local")
-    parser.add_argument("--password", default="password123")
-    parser.add_argument("--memo", default="Working on MVP")
+    parser.add_argument("--email", default="")
+    parser.add_argument("--password", default="")
+    parser.add_argument("--memo", default="Working")
     parser.add_argument("--block-minutes", type=int, default=config.block_minutes)
     parser.add_argument("--idle-seconds", type=int, default=config.idle_timeout_sec)
     args = parser.parse_args()
 
-    if args.cli:
-        run_cli(
-            config,
-            args.email,
-            args.password,
-            args.memo,
-            args.block_minutes,
-            args.idle_seconds,
-        )
-    else:
-        from src.ui.tray_app import run_gui
+    # Single-instance guard (auto-recovers if a previous run crashed)
+    config.app_dir.mkdir(parents=True, exist_ok=True)
+    lock = QLockFile(str(config.lock_file))
+    lock.setStaleLockTime(0)
+    if not lock.tryLock(100):
+        if not args.cli:
+            _app = QApplication.instance() or QApplication(sys.argv)
+            QMessageBox.information(
+                None,
+                "Time Tracker",
+                "Time Tracker is already running.\nCheck your Windows system tray near the clock.",
+            )
+        else:
+            print("Time Tracker is already running.")
+        sys.exit(0)
 
-        run_gui(config, args.block_minutes, args.idle_seconds)
+    try:
+        if args.cli:
+            run_cli(
+                config,
+                args.email,
+                args.password,
+                args.memo,
+                args.block_minutes,
+                args.idle_seconds,
+            )
+        else:
+            from src.ui.tray_app import run_gui
+            run_gui(config, args.block_minutes, args.idle_seconds)
+    finally:
+        lock.unlock()
 
 
 if __name__ == "__main__":

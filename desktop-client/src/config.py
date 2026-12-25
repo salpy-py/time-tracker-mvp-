@@ -1,7 +1,10 @@
 import os
 import platform
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+
+DEFAULT_API_URL = "https://time-tracker-mvp-production.up.railway.app"
+DEFAULT_DASHBOARD_URL = "https://time-tracker-mvp-livid.vercel.app"
 
 
 def detect_os_platform() -> str:
@@ -15,11 +18,20 @@ def detect_os_platform() -> str:
 
 @dataclass(frozen=True)
 class DesktopConfig:
-    api_base_url: str = os.getenv("TRACKER_API_URL", "http://localhost:8000")
-    block_minutes: int = int(os.getenv("TRACKER_BLOCK_MINUTES", "10"))
-    idle_timeout_sec: int = int(os.getenv("TRACKER_IDLE_SECONDS", "300"))
-    app_dir: Path = Path.home() / ".time_tracker"
-    app_version: str = "0.1.0"
+    api_base_url: str = field(
+        default_factory=lambda: os.getenv("TRACKER_API_URL", DEFAULT_API_URL)
+    )
+    dashboard_url: str = field(
+        default_factory=lambda: os.getenv("TRACKER_DASHBOARD_URL", DEFAULT_DASHBOARD_URL)
+    )
+    block_minutes: int = field(
+        default_factory=lambda: int(os.getenv("TRACKER_BLOCK_MINUTES", "10"))
+    )
+    idle_timeout_sec: int = field(
+        default_factory=lambda: int(os.getenv("TRACKER_IDLE_SECONDS", "300"))
+    )
+    app_dir: Path = field(default_factory=lambda: Path.home() / ".time_tracker")
+    app_version: str = "1.0.0"
 
     @property
     def db_path(self) -> Path:
@@ -32,3 +44,7 @@ class DesktopConfig:
     @property
     def token_file(self) -> Path:
         return self.app_dir / "session_token.json"
+
+    @property
+    def lock_file(self) -> Path:
+        return self.app_dir / "tracker.lock"
